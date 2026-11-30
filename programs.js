@@ -59,7 +59,8 @@ window.PROGRAMS=[
   {id:"h2",p:[P("Equilibrio su una gamba a occhi chiusi","time",20,false)],sets:2,rest:15,leg:1,note:"A piedi nudi sul pavimento, vicino a un muro per sicurezza."},
   {id:"h3",p:[P("Raggiungimenti a stella su una gamba","reps",8,false)],sets:2,rest:20,leg:1,note:"In equilibrio su una gamba, con la punta dell'altra tocca avanti, di lato e dietro senza appoggiarla. Ogni tocco conta una ripetizione."},
   {id:"h4",p:[P("Calf raise sul gradino: sali con due piedi, scendi col destro","reps",10)],sets:3,rest:45,note:"Sali con entrambi i piedi, poi stacca il sinistro e scendi solo sul destro in 4 secondi, fino sotto il livello del gradino. Kg = zaino, se lo usi."},
-  {id:"h5",p:[P("Calf raise da seduto con peso sulle ginocchia","reps",15)],sets:3,rest:30,leg:1,note:"Seduto su una sedia, zaino o pesi sul ginocchio: sali in punta e scendi lento. Lavora il soleo, il muscolo profondo del polpaccio."}]}
+  {id:"h5",p:[P("Calf raise da seduto con peso sulle ginocchia","reps",15)],sets:3,rest:30,leg:1,note:"Seduto su una sedia, zaino o pesi sul ginocchio: sali in punta e scendi lento. Lavora il soleo, il muscolo profondo del polpaccio."},
+  {id:"h6",since:"2026-11-30",p:[P("Eversione con elastico","reps",15,false)],sets:3,rest:30,leg:1,note:"Seduto, elastico intorno all'avampiede e fissato verso l'interno (all'altro piede o a una gamba del tavolo). Ruota il piede verso l'esterno contro l'elastico, tallone fermo, e torna lento. Rinforza i peronei, i tendini che ti scattano alla caviglia."}]}
 }}
 ];
 })();

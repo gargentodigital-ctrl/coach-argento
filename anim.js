@@ -116,6 +116,7 @@ const EX={
  star:{dur:6,loop:true,frames:[M(ST,{h:[0,80],t:84,L1:{p:[4,4]},L2:{p:[44,10]},F2:0,A1:[-60,-60],A2:[-120,-120],hold:.5}),M(ST,{h:[0,80],t:88,L1:{p:[4,4]},L2:{p:[6,14]},F2:0,A1:[-60,-60],A2:[-120,-120],hold:.5}),M(ST,{h:[0,80],t:98,L1:{p:[4,4]},L2:{p:[-42,10]},F2:-30,A1:[-60,-60],A2:[-120,-120],hold:.5})],props:[],cap:"Avanti, di lato, dietro: la punta sfiora il pavimento"},
  stepEcc:{dur:6,frames:[M(ST,{h:[3,116],L1:{p:[7,34]},L2:[-100,-150],F1:-55,A1:{p:[48,138],b:[0,-1]},A2:[-90,-90],hold:.4}),M(ST,{h:[-1,99],L1:{p:[1,17]},L2:[-100,-150],F1:25,A1:{p:[48,136],b:[0,-1]},A2:[-90,-90],hold:.6})],props:[{k:"box",x1:-20,y1:0,x2:10,y2:10},{k:"wall",x:56}],cap:"Su con due piedi, giù lento solo col destro"},
  seatcalf:{dur:4,frames:[{h:[-14,50],t:92,L1:{p:[26,4]},L2:{p:[23,4]},F1:0,F2:0,A1:[-50,-10],A2:[-52,-12],hold:.3},{h:[-14,50],t:92,L1:{p:[26,13]},L2:{p:[23,13]},F1:-50,F2:-50,A1:[-50,-10],A2:[-52,-12],hold:.6}],props:[{k:"bench",x1:-40,x2:4,y:46},{k:"plate",at:"knee1",r:7}]},
+ evers:{view:"front",dur:3.5,frames:[M(FR,{h:[0,84],L1:[-80,-92],L2:[-100,-90],A1:{a:[-70,-80],s:1},hold:.3}),M(FR,{h:[0,84],L1:[-80,-62],L2:[-100,-90],A1:{a:[-70,-80],s:1},hold:.5})],props:[{k:"box",x1:-26,y1:78,x2:26,y2:84},{k:"cable",from:[-34,6],to:"ankle1"}],cap:"Vista di fronte: il piede ruota verso l'esterno contro l'elastico"},
  pushdown:{dur:4,frames:[M(ST,{t:82,hd:-8,A1:[-100,72],A2:[-101,71]}),M(ST,{t:82,hd:-8,A1:[-96,-88],A2:[-97,-89]})],props:[{k:"box",x1:40,y1:0,x2:52,y2:186},{k:"cable",from:[40,180],to:"hand1"},{k:"plate",at:"hand1",r:3.5}]}
 };
 const MAP={
@@ -163,6 +164,7 @@ const MAP={
  "Raggiungimenti a stella su una gamba":["star","Gamba d'appoggio ferma: la punta dell'altra tocca avanti, di lato e dietro."],
  "Calf raise sul gradino: sali con due piedi, scendi col destro":["stepEcc","Su con due piedi, poi stacca il sinistro e scendi in 4 secondi col destro."],
  "Calf raise da seduto con peso sulle ginocchia":["seatcalf","Peso sulle ginocchia, sali in punta e scendi lento."],
+ "Eversione con elastico":["evers","Tallone fermo, ruota il piede verso l'esterno contro l'elastico e torna lento."],
  "Push down al cavo alto":["pushdown","Gomiti fermi ai fianchi, spingi fino a braccia tese."]
 };
 
@@ -180,7 +182,7 @@ const MUS={mob_dowel:["delt","chest"],mob_floor:["abs","back"],panca:["chest","d
  croci:["chest"],pushup:["chest","tri","delt"],pulley1:["lats","back","bi"],lowrow:["lats","back","bi"],ezcurl:["bi"],dbcurl:["bi"],latraise:["delt"],
  iso1:["calf"],calf1:["calf"],pogo:["calf"],isoSmith:["calf"],calfSmith:["calf"],lpcalf:["calf"],bulgarian:["quad","glute"],rdlDb:["ham","glute"],rdlBb:["ham","glute"],
  wallsit:["quad"],squatjump:["quad","glute","calf"],wallrun:["quad","glute","calf"],ohp:["delt","tri"],lat:["lats","bi"],vt:["lats","bi"],cyclist:["quad"],
- legext:["quad"],tread:["quad","calf","ham"],legcurl:["ham"],cablefly:["chest"],pushdown:["tri"],balance:["calf"],balanceEc:["calf"],star:["calf","glute"],stepEcc:["calf"],seatcalf:["calf"]};
+ legext:["quad"],tread:["quad","calf","ham"],legcurl:["ham"],cablefly:["chest"],pushdown:["tri"],balance:["calf"],balanceEc:["calf"],star:["calf","glute"],stepEcc:["calf"],seatcalf:["calf"],evers:["calf"]};
 function draw(ctx,ex,time,W,H,box){
   const C={bg:"#FFFFFF",ground:"#E6E9EC",skin:"#ECEEF0",skinFar:"#D3D8DC",out:"#8C959C",outFar:"#A3ABB1",shorts:"#262B30",
     red:"#E2412C",red2:"#F2885C",metal:"#9AA3AA",iron:"#24292E",pad:"#3A4148",mach:"#E3E7EA",machLine:"#C6CDD2",cable:"#7D868D"};
