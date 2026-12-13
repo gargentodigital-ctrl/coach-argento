@@ -338,8 +338,18 @@ const S={view:"home",sel:null,v:null,w:LS.get("pt-draft",null),rest:null,work:nu
 function lastOf(sed){return sorted().find(l=>l.sed===sed&&inActive(l))}
 const isExtra=l=>!!((planOf(l)||{})[l.sed]||{}).extra;
 /* sedute di palestra della settimana (la routine a casa è contata a parte) */
-function weekLogs(key){return logs.filter(l=>l.wk===key&&!isExtra(l))}
-function extraWeekLogs(key){return logs.filter(l=>l.wk===key&&isExtra(l))}
+/* key "P" = periodo dall'ultimo report inviato (PERIOD={from,to}) */
+let PERIOD=null;
+const inKey=(l,key)=>key==="P"?(PERIOD&&new Date(l.date)>PERIOD.from&&new Date(l.date)<=PERIOD.to):l.wk===key;
+function weekLogs(key){return logs.filter(l=>inKey(l,key)&&!isExtra(l))}
+function extraWeekLogs(key){return logs.filter(l=>inKey(l,key)&&isExtra(l))}
+/* data dell'ultimo report inviato o copiato: salvata quando lo mandi; prima volta = fine dell'ultima settimana già inviata */
+function lastRepDate(){
+  const d=LS.get("pt-lastrep",null);if(d)return new Date(d);
+  const ks=Object.keys(LS.get("pt-shared",{})).sort();if(ks.length){const e=weekEnd(ks[ks.length-1]);return e}
+  const x=new Date();x.setDate(x.getDate()-7);return x}
+function weekEnd(key){const [y,w]=key.split("-W").map(Number);const m=monday(new Date(y,0,4));m.setDate(m.getDate()+(w-1)*7+6);m.setHours(23,59,59,0);return m}
+function markRep(dt){const cur=LS.get("pt-lastrep",null);const n=Math.min(+dt,Date.now());if(!cur||n>+new Date(cur))LS.set("pt-lastrep",new Date(n).toISOString())}
 const EXTRA_KEY=()=>Object.keys(PLAN).find(k=>PLAN[k].extra);
 function suggest(){const done=new Set(weekLogs(isoWeek(new Date())).filter(inActive).map(l=>l.sed));return SEDS.find(s=>!done.has(s))||null}
 function nextVar(sed){const l=lastOf(sed);return l?1-(l.v||0):0}
@@ -566,6 +576,7 @@ function applyWatch(logId,p){
 }
 function hrWeek(key){
   const hrs=weekLogs(key).map(l=>l.watch&&l.watch.hr).filter(x=>x!=null);
+  if(key==="P")return {avg:mean(hrs),n:hrs.length,prev:null};
   const [y,w]=key.split("-W").map(Number);const d=new Date(y,0,4);const m=monday(d);m.setDate(m.getDate()+(w-1)*7-7);
   const ph=weekLogs(isoWeek(m)).map(l=>l.watch&&l.watch.hr).filter(x=>x!=null);
   return {avg:mean(hrs),n:hrs.length,prev:mean(ph)};
@@ -579,8 +590,8 @@ function onWatchArrive(){
 /* ======= ANALISI SETTIMANALE ======= */
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function legMetric(sets,j,p){return sets.reduce((a,s)=>{const x=s&&s.p[j];if(!x)return a;return a+(p.kg&&x.kg?x.kg*(p.k==="time"?1:(x.r||0)):(x.r||0))},0)}
-function tendonStats(mon){
-  const key=isoWeek(mon);
+function tendonStats(mon,k0){
+  const key=k0||isoWeek(mon);
   const wl=weekLogs(key).filter(isTendon);
   const pains=wl.map(l=>l.pain).filter(x=>typeof x==="number");
   const avg=mean(pains),max=pains.length?Math.max(...pains):null;
@@ -619,7 +630,8 @@ function analyze(key,tw){
   const isNow=key===isoWeek(new Date());
   const miss=SEDS.filter(s=>!done.has(s));
   const arch=wl.filter(l=>progOf(l).archived);
-  if(arch.length&&arch.length===wl.length)msgs.push(["good",`${wl.length} ${wl.length===1?"seduta":"sedute"} · ${progOf(arch[0]).name}`,"Settimana registrata prima dell'app: conta per la costanza, i carichi non vengono analizzati."]);
+  if(key==="P"){}
+  else if(arch.length&&arch.length===wl.length)msgs.push(["good",`${wl.length} ${wl.length===1?"seduta":"sedute"} · ${progOf(arch[0]).name}`,"Settimana registrata prima dell'app: conta per la costanza, i carichi non vengono analizzati."]);
   else if(wl.length>=NS())msgs.push(["good",`Settimana completa: ${NS()} su ${NS()}`,"È questo che fa la differenza, non il carico di una singola seduta."]);
   else if(isNow){const left=7-((new Date().getDay()+6)%7);msgs.push([wl.length?"push":"warn",`Sei a ${wl.length} su ${NS()}`,`Mancano ${miss.join(", ")}. Restano ${left} giorni compreso oggi${miss.length>left?": tutte non ci stanno, scegli le più importanti (B e D sono le gambe)":""}.`])}
   else if(wl.length)msgs.push([wl.length>=3?"warn":"bad",`${wl.length} ${wl.length===1?"seduta":"sedute"} su ${NS()}`,`Saltate: ${miss.join(", ")}.${miss.some(s=>s==="B"||s==="D")?" Le sedute di gambe sono quelle che hai mollato: è lì che rischi di restare indietro.":""}`]);
@@ -661,17 +673,23 @@ function analyze(key,tw){
 
 /* ======= REPORT PER CLAUDE / BACKUP ======= */
 function setsTxt(ex,c,arr){return arr.filter(Boolean).map(s=>s.p.map((p,j)=>{const q=c.p[j]||{};const kg=q.kg&&p.kg?kgf(p.kg)+"kg ":"";return q.k==="time"?kg+(p.r>=60?mmss(p.r):p.r+'"'):kg+(kg?"×":"")+p.r}).join(ex.leg?" | ":" + ")).join(", ")+(ex.leg?"  (dx | sx)":"")}
+function buildPeriodReport(){
+  PERIOD={from:lastRepDate(),to:new Date()};
+  try{return buildReport("P")}finally{PERIOD=null}
+}
 function buildReport(key){
-  const mon=(()=>{const [y,w]=key.split("-W").map(Number);const d=new Date(y,0,4);const m=monday(d);m.setDate(m.getDate()+(w-1)*7);return m})();
+  const isP=key==="P";const dd=d=>d.toLocaleDateString("it-IT",{day:"numeric",month:"short"});
+  const mon=isP?monday(new Date(PERIOD.from)):(()=>{const [y,w]=key.split("-W").map(Number);const d=new Date(y,0,4);const m=monday(d);m.setDate(m.getDate()+(w-1)*7);return m})();
   const end=new Date(mon);end.setDate(end.getDate()+6);
-  const tw=tendonStats(mon),a=analyze(key,tw);
+  const tw=tendonStats(mon,isP?"P":null),a=analyze(key,tw);
+  const days=isP?Math.max(1,Math.round((PERIOD.to-PERIOD.from)/864e5)):7;
   const L=[];
-  L.push(`COACHING PT GIO · report settimana ${key.split("-W")[1]} (${mon.toLocaleDateString("it-IT",{day:"numeric",month:"short"})} – ${end.toLocaleDateString("it-IT",{day:"numeric",month:"short"})})`);
-  L.push(`Scheda: ${ACTIVE.name}`);L.push(`Sedute: ${a.wl.length}/${NS()} (${a.wl.map(l=>l.sed).join(", ")||"nessuna"}) · RPE medio ${a.avgRpe?kgf(a.avgRpe):"–"} · tonnellaggio ${a.totVol?Math.round(a.totVol)+" kg":"–"}`);
+  L.push(isP?`COACHING PT GIO · report dall'ultimo check (${dd(PERIOD.from)} – ${dd(PERIOD.to)}, ${days} giorni)`:`COACHING PT GIO · report settimana ${key.split("-W")[1]} (${dd(mon)} – ${dd(end)})`);
+  L.push(`Scheda: ${ACTIVE.name}`);L.push(`Sedute: ${a.wl.length}${isP?"":"/"+NS()} (${a.wl.map(l=>l.sed).join(", ")||"nessuna"}) · RPE medio ${a.avgRpe?kgf(a.avgRpe):"–"} · tonnellaggio ${a.totVol?Math.round(a.totVol)+" kg":"–"}`);
   {const it=hrWeek(key);if(it.avg!=null)L.push(`Intensità: FC media ${Math.round(it.avg)} bpm su ${it.n} sedute${it.prev!=null?" (settimana prima "+Math.round(it.prev)+")":""}`)}
-  L.push(`Tendine dx: dolore medio ${tw.avg!=null?kgf(tw.avg):"–"} (media 4 sett. prima ${tw.baseAvg!=null?kgf(tw.baseAvg):"–"}) · rigidità ${tw.stiffs.length?tw.stiffs.map(x=>STIFF[x]).join("/"):"non segnata"}`);
+  L.push(`Tendine dx: dolore medio ${tw.avg!=null?kgf(tw.avg):"–"} (media 4 sett. ${isP?"prima del periodo":"prima"} ${tw.baseAvg!=null?kgf(tw.baseAvg):"–"}) · rigidità ${tw.stiffs.length?tw.stiffs.map(x=>STIFF[x]).join("/"):"non segnata"}`);
   tw.asym.forEach(x=>L.push(`  ${x.n}: ${x.pct===0?"dx e sx pari":x.pct>0?"dx sotto sx del "+x.pct+"%":"dx sopra sx del "+(-x.pct)+"%"}`));
-  {const ew=extraWeekLogs(key).sort((x,y)=>new Date(x.date)-new Date(y.date));L.push(`Routine a casa: ${ew.length}/7${ew.length?" ("+ew.map(l=>new Date(l.date).toLocaleDateString("it-IT",{weekday:"short"})).join(", ")+")":""}`);
+  {const ew=extraWeekLogs(key).sort((x,y)=>new Date(x.date)-new Date(y.date));L.push(`Routine a casa: ${ew.length}/${days}${ew.length?" ("+ew.map(l=>new Date(l.date).toLocaleDateString("it-IT",{weekday:"short"})).join(", ")+")":""}`);
    const last=ew[ew.length-1];if(last){const PLh=planOf(last)[last.sed];PLh.ex.forEach(ex=>{const s=last.sets&&last.sets[ex.id];if(s)L.push(`  ${exTitle(ex,cfg(ex,0))}: ${setsTxt(ex,cfg(ex,0),s)}`)})}}
   a.wl.forEach(l=>{
     L.push("");
@@ -684,7 +702,7 @@ function buildReport(key){
     if(l.note)L.push(`  Note: ${l.note}`);
   });
   if(a.msgs.length||tw.msgs.length){L.push("");L.push("Segnalazioni dell'app:");[...tw.msgs,...a.msgs].forEach(m=>L.push(`  - ${m[1]}`))}
-  L.push("");L.push("Fammi il check settimanale: cosa va bene, cosa cambiare, carichi della prossima settimana.");
+  L.push("");L.push(isP?"Fammi un check su questo periodo: cosa va bene, cosa cambiare, carichi delle prossime sedute.":"Fammi il check settimanale: cosa va bene, cosa cambiare, carichi della prossima settimana.");
   return L.join("\n");
 }
 async function copyText(t){
@@ -983,6 +1001,11 @@ function renderWeek(){
     <button class="btn btn-ghost" data-act="share" data-v="${key}">Invia a Claude</button>
     <button class="btn btn-ghost" data-act="copyrep" data-v="${key}">Copia report</button>
     <span class="muted" style="font-size:.85rem">Invia apre la condivisione di iPhone: scegli l'app Claude. Copia, invece, lo incolli tu in chat.</span></div>
+   ${(()=>{const f=lastRepDate();PERIOD={from:f,to:new Date()};const n=weekLogs("P").length,e=extraWeekLogs("P").length;PERIOD=null;
+     return `<div class="card"><div class="eyebrow">Check fuori programma</div>
+    <p style="margin:0">Report di tutto quello che hai fatto <b>dall'ultimo report</b> (${f.toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"})}): ${n} ${n===1?"seduta":"sedute"}${e?" + "+e+" routine a casa":""}.</p>
+    <button class="btn btn-primary" data-act="shareper" ${n+e?"":"disabled"}>Invia a Claude</button>
+    <button class="btn btn-ghost" data-act="copyper" ${n+e?"":"disabled"}>Copia report</button></div>`})()}
   </div>${nav("week")}`;
 }
 
@@ -1201,8 +1224,10 @@ app.addEventListener("click",e=>{
    case"wsave":{const h=numP(document.getElementById("hhr").value);const l=logs.find(x=>x.id===v);if(l){saveLog({...l,watch:h==null?undefined:{hr:h}});S.watchPaste=null;toast("Battiti salvati");render()}break}
    case"wapply":{const p=parseWatchText(S.watchTxt);if(p)applyWatch(v,p);else toast("Testo non valido: deve contenere watch=1&kcal=…");break}
    case"suggok":(w.suggOk=w.suggOk||{})[v]=true;saveDraft();render();break;
-   case"share":{shareText(buildReport(v));const sh=LS.get("pt-shared",{});sh[v]=1;LS.set("pt-shared",sh);setTimeout(render,1500);break}
-   case"copyrep":copyText(buildReport(v));break;
+   case"share":{shareText(buildReport(v));const sh=LS.get("pt-shared",{});sh[v]=1;LS.set("pt-shared",sh);markRep(weekEnd(v));setTimeout(render,1500);break}
+   case"copyrep":copyText(buildReport(v));markRep(weekEnd(v));break;
+   case"shareper":{const t=buildPeriodReport();shareText(t);markRep(new Date());setTimeout(render,1500);break}
+   case"copyper":{const t=buildPeriodReport();copyText(t);markRep(new Date());setTimeout(render,1500);break}
    case"backup":copyText(backupStr());break;
    case"restore":if(restore(S.restore||"")){S.restore="";render()}break;
    case"hprog":S.histProg=v;S.open=null;S.showPlan=false;render();break;
