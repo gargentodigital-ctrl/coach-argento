@@ -140,6 +140,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nextline .nlname{font-family:var(--display);font-weight:700;font-size:1.15rem;text-transform:uppercase;line-height:1.15}
 .nextline .nlname .vid{width:30px;height:24px}
 .nextline .muted{font-size:.88rem}
+.coachseg{margin-bottom:4px}.coachseg button{flex:1}
 .homecard{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px dashed var(--accent);border-radius:var(--r);padding:12px 14px}
 .homecard>div{min-width:0;display:flex;flex-direction:column;gap:2px}.homecard .btn{flex:none;min-height:44px;font-size:1.05rem}
 .fixlast{color:inherit;opacity:.8;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px}
@@ -737,9 +738,10 @@ function render(){
 }
 function nav(cur){return `<nav class="nav"><div>
  <button data-act="go" data-v="home" ${cur==="home"?'aria-current="page"':""}>Oggi</button>
- <button data-act="go" data-v="week" ${cur==="week"?'aria-current="page"':""}>Check</button>
  <button data-act="go" data-v="hist" ${cur==="hist"?'aria-current="page"':""}>Storico</button>
- <button data-act="go" data-v="chat" ${cur==="chat"?'aria-current="page"':""}>Coach</button></div></nav>`}
+ <button data-act="go" data-v="${S.coachTab||"week"}" ${cur==="chat"||cur==="week"?'aria-current="page"':""}>Coach</button></div></nav>`}
+/* sezione Coach: check settimanale con grafici + chat AI */
+function coachSeg(cur){return `<div class="seg coachseg"><button data-act="go" data-v="week" aria-pressed="${cur==="week"}">Check e grafici</button><button data-act="go" data-v="chat" aria-pressed="${cur==="chat"}">Chiedi al coach</button></div>`}
 
 /* stima durata seduta: lavoro + recuperi + cambio attrezzo; se ci sono sedute vere uso la loro media */
 function estMin(sed){
@@ -978,6 +980,7 @@ function renderWeek(){
      ${x.n?`<text x="${i*bw+bw/2}" y="${H-h-4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)" font-family="Barlow,sans-serif">${x.n}</text>`:""}`}).join("")}
   </svg>`;
   app.innerHTML=`<div class="wrap">
+   ${coachSeg("week")}
    <div class="eyebrow">Check settimanale</div>
    <div class="wnav"><button data-act="wk" data-v="-1" aria-label="Settimana prima">‹</button>
      <div style="text-align:center"><h2>Settimana ${key.split("-W")[1]}</h2><div class="muted" style="font-size:.9rem">${m.toLocaleDateString("it-IT",{day:"numeric",month:"short"})} – ${end.toLocaleDateString("it-IT",{day:"numeric",month:"short"})}</div></div>
@@ -1110,6 +1113,7 @@ const CHAT_QUICK=["Com'è andata questa settimana?","Cosa carico nella prossima 
 function renderChat(){
   const has=!!chatKey();
   app.innerHTML=`<div class="wrap chatwrap">
+   ${coachSeg("chat")}
    <div class="spread"><div><div class="eyebrow">Coach AI</div><h1>Chiedi al coach</h1></div>${chatMsgs.length?`<button class="back" data-act="chatclear">${S.chatConfirm?"Tocca ancora":"Svuota"}</button>`:""}</div>
    ${has?"":`<div class="card" style="border-color:var(--accent)"><div class="eyebrow">Da configurare</div><p style="margin:0">Per usare il coach serve la tua chiave API Anthropic. La inserisci una volta nelle Impostazioni e resta solo su questo telefono.</p><button class="btn btn-primary" data-act="go" data-v="settings">Vai alle Impostazioni</button></div>`}
    <div class="chatlist" id="chatlist">
@@ -1177,7 +1181,7 @@ app.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,v=b.dataset.v;unlockAudio();
   const w=S.w;
   switch(a){
-   case"go":S.view=v;S.confirm=null;render();window.scrollTo(0,0);break;
+   case"go":if(v==="week"||v==="chat")S.coachTab=v;S.view=v;S.confirm=null;render();window.scrollTo(0,0);break;
    case"sel":S.sel=v;S.v=nextVar(v);render();break;
    case"var":S.v=+v;render();break;
    case"start":unlockAudio();if(LS.get("pt-watchalert",true)){S.watchAlert=true;render()}else startWorkout();break;
